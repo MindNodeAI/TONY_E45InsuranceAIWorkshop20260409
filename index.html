@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>決勝 2026：壽險業 AI 多模態整合創作工作坊</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 800: '#115e59', 900: '#134e4a',
+                        },
+                        tech: {
+                            400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        .accordion-content { transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out; max-height: 0; opacity: 0; overflow: hidden; }
+        .accordion-content.open { max-height: 500px; opacity: 1; }
+        /* 隱藏捲軸但可滾動 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* 載入動畫 */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 3px solid #fff;
+            width: 24px;
+            height: 24px;
+            -webkit-animation: spin 1s linear infinite;
+            animation: spin 1s linear infinite;
+        }
+        @-webkit-keyframes spin { 0% { -webkit-transform: rotate(0deg); } 100% { -webkit-transform: rotate(360deg); } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white min-h-screen flex flex-col">
+
+    <!-- ==================== 1. Auth Gate (登入/註冊區塊) ==================== -->
+    <div id="auth-view" class="relative flex-1 flex flex-col items-center justify-center bg-slate-900 overflow-hidden py-12 px-4 sm:px-6 lg:px-8">
+        <!-- 背景裝飾 -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute -top-1/2 -right-1/4 w-[800px] h-[800px] rounded-full bg-gradient-to-br from-brand-900/40 to-tech-600/20 blur-3xl"></div>
+            <div class="absolute -bottom-1/2 -left-1/4 w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-blue-900/40 to-brand-800/20 blur-3xl"></div>
+            <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')] [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
+        </div>
+
+        <div class="relative z-10 w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 p-8 rounded-2xl shadow-2xl">
+            <div class="text-center mb-8">
+                <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="品牌Logo" class="h-16 mx-auto mb-4 object-contain">
+                <h2 class="text-2xl font-bold text-white tracking-tight">壽險AI 賦能顧問培訓系統</h2>
+                <p class="text-white font-medium text-sm mt-2 tracking-wide drop-shadow-sm">2026「AI 指導員產學合作計畫」</p>
+            </div>
+
+            <!-- 訊息提示區 -->
+            <div id="auth-message" class="hidden mb-4 p-3 rounded-lg text-sm font-medium text-center transition-all duration-300"></div>
+
+            <!-- 頁籤切換 -->
+            <div class="flex border-b border-white/10 mb-6">
+                <button id="tab-login" class="flex-1 py-2 text-sm font-medium text-white border-b-2 border-brand-500 transition-colors">會員登入</button>
+                <button id="tab-register" class="flex-1 py-2 text-sm font-medium text-slate-400 border-b-2 border-transparent hover:text-white transition-colors">首次註冊</button>
+            </div>
+
+            <!-- 登入表單 -->
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">電子信箱</label>
+                    <input type="email" id="login-email" required class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-slate-300">密碼</label>
+                        <button type="button" id="btn-forgot-pwd" class="text-sm text-tech-400 hover:text-white font-bold transition-colors underline underline-offset-4 decoration-tech-400/50 hover:decoration-white">
+                            <i class="fa-solid fa-unlock-keyhole mr-1"></i>忘記密碼？
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="login-password" required class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition pr-10">
+                        <button type="button" onclick="togglePassword('login-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-login-submit" class="w-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-bold py-2.5 rounded-lg shadow-lg transition flex justify-center items-center h-11">
+                    <span id="login-btn-text">登入系統</span>
+                    <div id="login-loader" class="loader hidden"></div>
+                </button>
+            </form>
+
+            <!-- 註冊表單 -->
+            <form id="register-form" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">真實姓名</label>
+                    <input type="text" id="reg-name" required class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">所屬單位</label>
+                    <select id="reg-branch" required class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none">
+                        <option value="" disabled selected>請選擇單位</option>
+                        <option value="龍庭通訊處">龍庭通訊處</option>
+                        <option value="新北通訊處">新北通訊處</option>
+                        <option value="力興通訊處">力興通訊處</option>
+                        <option value="和順通訊處">和順通訊處</option>
+                        <option value="興順通訊處">興順通訊處</option>
+                        <option value="板順通訊處">板順通訊處</option>
+                        <option value="職團台北通訊處">職團台北通訊處</option>
+                        <option value="龍華科大">龍華科大</option>
+                        <option value="其他">其他 (自行填寫)</option>
+                    </select>
+                </div>
+                <div id="reg-branch-other-container" class="hidden">
+                    <label class="block text-sm font-medium text-slate-300 mb-1">自填單位名稱</label>
+                    <input type="text" id="reg-branch-other" class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">電子信箱 (將用於驗證)</label>
+                    <input type="email" id="reg-email" required class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">設定密碼 (至少6碼)</label>
+                    <div class="relative">
+                        <input type="password" id="reg-password" required minlength="6" class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition pr-10">
+                        <button type="button" onclick="togglePassword('reg-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-reg-submit" class="w-full bg-gradient-to-r from-tech-600 to-tech-500 hover:from-tech-500 hover:to-tech-400 text-white font-bold py-2.5 rounded-lg shadow-lg transition mt-2 flex justify-center items-center h-11">
+                    <span id="reg-btn-text">註冊並發送驗證信</span>
+                    <div id="reg-loader" class="loader hidden"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 2. Main App (主程式區塊) ==================== -->
+    <div id="main-view" class="hidden flex-1 flex flex-col">
+        <!-- 導覽列 -->
+        <nav class="fixed w-full z-50 transition-all duration-300 bg-white/90 backdrop-blur-md shadow-sm border-b border-slate-200" id="navbar">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex-shrink-0 flex items-center gap-3">
+                        <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="品牌Logo" class="h-8 object-contain drop-shadow-sm">
+                        <span class="font-bold text-xl tracking-tight text-slate-900 hidden sm:block">AI 賦能顧問培訓</span>
+                    </div>
+                    <div class="flex items-center space-x-4 md:space-x-6">
+                        <span id="nav-user-name" class="text-sm font-bold text-brand-700 hidden md:block"></span>
+                        <a href="#syllabus" class="hidden md:block text-slate-600 hover:text-brand-600 font-medium transition text-sm">核心單元</a>
+                        <!-- Admin 入口 -->
+                        <button id="nav-btn-admin" class="hidden bg-slate-900 text-tech-400 hover:text-white text-xs font-bold px-3 py-1.5 rounded-md transition-colors shadow-sm border border-slate-700">
+                            <i class="fa-solid fa-gauge-high mr-1"></i>管理後台
+                        </button>
+                        <button id="nav-btn-logout" class="text-sm font-medium text-slate-500 hover:text-red-500 transition px-2 py-1">
+                            <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i>登出
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 原有工作坊內容 -->
+        <div class="flex-1 w-full">
+            <!-- Hero 英雄區塊 -->
+            <header class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden bg-slate-900">
+                <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                    <div class="absolute -top-1/2 -right-1/4 w-[1000px] h-[1000px] rounded-full bg-gradient-to-br from-brand-900/40 to-tech-600/20 blur-3xl"></div>
+                    <div class="absolute -bottom-1/2 -left-1/4 w-[800px] h-[800px] rounded-full bg-gradient-to-tr from-blue-900/40 to-brand-800/20 blur-3xl"></div>
+                    <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')] [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
+                </div>
+
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-brand-100 text-sm font-medium mb-6">
+                        <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tech-500 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-tech-500"></span>
+                        </span>
+                        新世代主管「AI 驅動數位資產創建」深度培訓計畫 (11 週戰略版)
+                    </span>
+                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mb-4 leading-tight">
+                        決勝 2026：壽險業 <br class="hidden md:block" />
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-tech-400">AI 多模態整合創作工作坊</span>
+                    </h1>
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-200 mb-6 tracking-wide drop-shadow-md">
+                        新光人壽與龍華科技大學 <span class="text-brand-300">「AI 指導員產學合作計畫」</span>
+                    </h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-300">
+                        融合策略洞察與多模態 AI 創作，建構全方位業務數位資產。<br>將生成式 AI 從技術工具，提升為業績賦能的核心驅動力。
+                    </p>
+                    <div class="mt-10 flex justify-center gap-4">
+                        <a href="#syllabus" class="px-8 py-3.5 border border-transparent text-base font-medium rounded-lg text-white bg-brand-600 hover:bg-brand-500 shadow-lg shadow-brand-500/30 transition-all">探索 11 週實戰課表</a>
+                        <a href="#info" class="px-8 py-3.5 border border-white/20 text-base font-medium rounded-lg text-white bg-white/5 hover:bg-white/10 backdrop-blur-sm transition-all">了解計畫背景</a>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 基礎資訊區塊 -->
+            <section id="info" class="py-20 bg-white">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-16">
+                        <h2 class="text-3xl font-bold text-slate-900 mb-4">課程基礎資訊</h2>
+                        <div class="w-20 h-1.5 bg-brand-500 mx-auto rounded-full"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4 text-blue-600"><i class="fa-solid fa-chalkboard-user text-xl"></i></div>
+                            <h3 class="text-lg font-bold text-slate-900 mb-2">指導老師</h3>
+                            <ul class="text-slate-600 space-y-1"><li>楊文澤 老師</li><li>陳彤昀 老師</li><li>林為中 老師</li></ul>
+                        </div>
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                            <div class="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center mb-4 text-teal-600"><i class="fa-solid fa-users text-xl"></i></div>
+                            <h3 class="text-lg font-bold text-slate-900 mb-2">培訓對象</h3>
+                            <p class="text-slate-600 text-sm leading-relaxed">龍庭、新北、力興、和順、興順、板順、職團台北 等通訊處</p>
+                        </div>
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4 text-purple-600"><i class="fa-regular fa-calendar-days text-xl"></i></div>
+                            <h3 class="text-lg font-bold text-slate-900 mb-2">課程時間</h3>
+                            <div class="text-slate-600 text-sm space-y-2"><p class="font-semibold text-brand-600">2026/04/20 - 06/29</p><p>總長 11 週，每週一 09:00 - 11:00</p><p class="text-xs text-slate-500 border-t pt-2 mt-2">09:00-10:00: AI 多模態工作坊<br>10:00-11:00: 壽險業專業知識分享 (新壽主導)</p></div>
+                        </div>
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4 text-orange-600"><i class="fa-solid fa-handshake text-xl"></i></div>
+                            <h3 class="text-lg font-bold text-slate-900 mb-2">專案背景</h3>
+                            <p class="text-slate-600 text-sm leading-relaxed">新光人壽與龍華科技大學「AI 指導員產學合作計畫」2026 年高階培訓課程。旨在應對產業轉型，培養戰略思維與實戰能力。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 課程前言區塊 -->
+            <section id="prologue" class="py-20 bg-slate-900 text-white relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-brand-500 to-transparent opacity-50"></div>
+                <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+                    <h2 class="text-sm font-semibold tracking-widest text-tech-400 uppercase mb-3">Prologue</h2>
+                    <h3 class="text-3xl md:text-4xl font-bold mb-8 leading-tight">從「技術學習」到「業績賦能」<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-teal-200">打造 AI 驅動的客戶溝通流程</span></h3>
+                    <div class="space-y-6 text-slate-300 text-lg text-left bg-white/5 p-8 rounded-2xl backdrop-blur-sm border border-white/10">
+                        <p>在數位化浪潮下，壽險顧問的成功關鍵，已從單純的銷售技巧，轉變為<strong class="text-white font-bold">創造卓越客戶體驗</strong>的能力。本課程專為一線業務夥伴設計，宗旨在於將尖端的生成式 AI 技術，無縫融入到您<strong class="text-brand-300">客戶溝通的每一個觸點</strong>。</p>
+                        <p>我們不談空泛的理論，只專注於實戰應用：如何用 AI 快速製作吸引眼球的社群短影音、如何打造一個能秒回客戶疑問的數位分身、如何將複雜的保單條款轉化為一張圖或一段音頻，讓客戶一聽就懂。</p>
+                        <p>這 11 週，您將以 <span class="bg-brand-500/20 text-brand-200 px-2 py-0.5 rounded font-mono text-base">NotebookLM</span> 為核心，建立個人的「保險知識大腦」，並串連 Gemini、SUNO 等工具，產出能直接用於 Line、Facebook、甚至是面談場景的「溝通彈藥」。</p>
+                        <p class="font-medium text-white border-l-4 border-tech-500 pl-4 mt-6">結訓時，您將不僅是一位壽險專家，更是一位善用 AI 創造信任、深化關係、最終達成業績目標的<strong class="text-tech-300">新世代 AI 賦能顧問</strong>。</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 課程核心單元 (Syllabus Timeline) -->
+            <section id="syllabus" class="py-20 bg-slate-50">
+                <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-16">
+                        <h2 class="text-3xl font-bold text-slate-900 mb-4">課程核心單元</h2>
+                        <div class="w-20 h-1.5 bg-brand-500 mx-auto rounded-full mb-6"></div>
+                        <p class="text-slate-600">Core Modules: 點擊各週次可展開查看任務細節</p>
+                        <div class="mt-6 flex justify-center gap-4">
+                            <button onclick="toggleAllAccordions(true)" class="text-sm font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 px-4 py-2 rounded-lg transition">全部展開 <i class="fa-solid fa-angle-down ml-1"></i></button>
+                            <button onclick="toggleAllAccordions(false)" class="text-sm font-medium text-slate-600 bg-slate-200 hover:bg-slate-300 px-4 py-2 rounded-lg transition">全部折疊 <i class="fa-solid fa-angle-up ml-1"></i></button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <div class="hidden md:block absolute left-1/2 transform -translate-x-1/2 w-1 h-full bg-slate-200 rounded-full"></div>
+                        <div class="space-y-6" id="timeline-container">
+                            <!-- Javascript 將在此渲染課程資料 -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 課程總結與期許 -->
+            <section id="conclusion" class="py-20 bg-white relative">
+                <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-100 text-brand-600 mb-6 text-2xl shadow-sm"><i class="fa-solid fa-rocket"></i></div>
+                    <h2 class="text-3xl font-bold text-slate-900 mb-6">課程總結與期許</h2>
+                    <p class="text-lg text-slate-600 leading-relaxed mb-8 text-left md:text-center">經過 11 週的密集實戰，各位不僅掌握了 2026 年最前沿的 AI 工具，更重要的是，你們學會了如何將技術「轉譯」為客戶聽得懂、有感覺、能產生信任的溝通語言。您們的成果不是一份份作業，而是一個個可以直接複製、貼上、發送的<strong class="text-slate-900">「數位溝通資產」</strong>。</p>
+                    <div class="bg-gradient-to-r from-brand-50 to-tech-50 p-8 rounded-2xl border border-brand-100 inline-block text-left">
+                        <p class="text-slate-800 font-medium text-lg leading-relaxed">期許各位回到業務崗位後，能持續活用這套以 <strong class="text-brand-600">NotebookLM 知識庫</strong> 為核心的整合創作流程，讓 AI 成為您最得力的 <strong class="text-tech-600">24 小時虛擬助理</strong>，在數位時代中創造更卓越的個人價值與事業高峰！</p>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="bg-slate-900 py-8 border-t border-slate-800">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                    <p class="text-slate-400 text-sm">&copy; 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計. All Rights Reserved.</p>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- ==================== 3. Admin Dashboard (管理後台) ==================== -->
+    <div id="admin-view" class="hidden flex-1 flex flex-col bg-slate-50 min-h-screen">
+        <nav class="w-full bg-slate-900 shadow-md p-4">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-gauge-high text-tech-400 text-xl"></i>
+                    <span class="font-bold text-lg tracking-wide">系統管理後台 <span class="text-xs bg-red-500 text-white px-2 py-0.5 rounded-full ml-2">Admin Only</span></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button id="admin-btn-export" class="bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm flex items-center">
+                        <i class="fa-solid fa-download mr-1.5"></i> 匯出 CSV
+                    </button>
+                    <button id="admin-btn-back" class="text-slate-300 hover:text-white text-sm font-medium transition flex items-center">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> 返回前台
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto p-6 lg:p-8 w-full flex-1">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-6 border-b border-slate-200 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-slate-800">會員註冊名單</h3>
+                    <span id="admin-user-count" class="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">載入中...</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="p-4 font-semibold">姓名</th>
+                                <th class="p-4 font-semibold">信箱</th>
+                                <th class="p-4 font-semibold">通訊處/單位</th>
+                                <th class="p-4 font-semibold text-center">登入次數</th>
+                                <th class="p-4 font-semibold">註冊時間</th>
+                                <th class="p-4 font-semibold">權限</th>
+                                <th class="p-4 font-semibold text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="text-sm divide-y divide-slate-100">
+                            <!-- JS 動態渲染表格內容 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 專屬自訂刪除確認 Modal -->
+        <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm transition-opacity">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 mx-4 border border-slate-100">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 shadow-inner">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 tracking-tight">確認刪除會員？</h3>
+                </div>
+                <p id="delete-modal-text" class="text-sm text-slate-600 mb-6 leading-relaxed">確定要刪除這位會員嗎？此動作無法復原。</p>
+                <div class="flex justify-end gap-3">
+                    <button id="btn-cancel-delete" class="px-5 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">取消</button>
+                    <button id="btn-confirm-delete" class="px-5 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-md flex items-center">
+                        確定刪除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== UI / 視圖控制與課程資料邏輯 ==================== -->
+    <script>
+        // 密碼顯示切換
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // 登入/註冊 Tabs 切換
+        document.getElementById('tab-login').addEventListener('click', () => {
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('tab-login').className = "flex-1 py-2 text-sm font-medium text-white border-b-2 border-brand-500 transition-colors";
+            document.getElementById('tab-register').className = "flex-1 py-2 text-sm font-medium text-slate-400 border-b-2 border-transparent hover:text-white transition-colors";
+            clearAuthMessage();
+        });
+
+        document.getElementById('tab-register').addEventListener('click', () => {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+            document.getElementById('tab-register').className = "flex-1 py-2 text-sm font-medium text-white border-b-2 border-brand-500 transition-colors";
+            document.getElementById('tab-login').className = "flex-1 py-2 text-sm font-medium text-slate-400 border-b-2 border-transparent hover:text-white transition-colors";
+            clearAuthMessage();
+        });
+
+        // 通訊處下拉選單邏輯
+        document.getElementById('reg-branch').addEventListener('change', function() {
+            const otherContainer = document.getElementById('reg-branch-other-container');
+            const otherInput = document.getElementById('reg-branch-other');
+            if (this.value === '其他') {
+                otherContainer.classList.remove('hidden');
+                otherInput.required = true;
+            } else {
+                otherContainer.classList.add('hidden');
+                otherInput.required = false;
+                otherInput.value = '';
+            }
+        });
+
+        // 提示訊息 UI 功能
+        function showAuthMessage(msg, isSuccess = false) {
+            const el = document.getElementById('auth-message');
+            el.innerHTML = msg;
+            // 重置基本樣式，清空之前所有的顏色 Class
+            el.className = "mb-4 p-3 rounded-lg text-sm font-medium text-center transition-all duration-300 border backdrop-blur-sm shadow-lg";
+            
+            if (isSuccess) {
+                // 成功訊息：高對比純白字體 + 品牌色半透明背景
+                el.classList.add('bg-brand-600/60', 'text-white', 'border-brand-400/50');
+            } else {
+                // 錯誤訊息：紅色字體 + 紅色半透明背景
+                el.classList.add('bg-red-900/60', 'text-red-300', 'border-red-500/50');
+            }
+        }
+        function clearAuthMessage() { 
+            const el = document.getElementById('auth-message');
+            el.className = "hidden mb-4 p-3 rounded-lg text-sm font-medium text-center transition-all duration-300"; 
+        }
+
+        // 視圖切換
+        function switchView(viewName) {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('main-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById(viewName).classList.remove('hidden');
+            if(viewName === 'main-view') window.scrollTo(0,0);
+        }
+
+        // --- 課程資料與時間軸渲染 (原版邏輯) ---
+        const courseData = [
+            {
+                week: "W1", date: "04/20", title: "破冰啟航：AI 文本生成影片，打造社群吸睛誘餌", tool: "概念速剪影片", toolIcon: "fa-solid fa-video",
+                content: "課程核心理念：「AI 業務助理」思維導入。11 週學習路徑圖與最終成果預覽。掌握 AI 影片生成核心指令，學習製作高點擊率的「鉤子影片」。",
+                task: "製作一支 15 秒的社群動態短影音，主題為「3 個你必須知道的退休規劃迷思」，用於引發潛在客戶的好奇與互動。", tags: ["AI 影片", "社群行銷"],
+                prompt: "請扮演頂尖保險社群專家，寫一段 15 秒的短影音腳本，主題是『3 個你必須知道的退休規劃迷思』。開頭用強烈對比抓住眼球，結尾引導留言互動索取懶人包。"
+            },
+            {
+                week: "W2", date: "04/27", title: "視覺基石：用 Gemini & Nano Banana Pro 打造有溫度的個人 IP", tool: "概念生圖 & 角色固化", toolIcon: "fa-regular fa-image",
+                content: "導入個人化 IP 概念，建立風格穩定、具親和力的數位分身。學習透過精準的描述詞，讓 AI 產出符合「專業、溫暖、值得信賴」形象的視覺素材。",
+                task: "設計一個專屬個人 IP 形象，並製作一張「客製化生日祝福圖」，包含客戶姓名與祝福語。", tags: ["Gemini", "Nano Banana Pro", "IP 設計"],
+                prompt: "一位專業且溫暖的亞洲男性保險顧問，35歲，穿著整潔的海軍藍西裝，帶著溫和的微笑，站在充滿柔和陽光、明亮的現代辦公室中，超寫實攝影風格，8k 高解析度 --ar 16:9"
+            },
+            {
+                week: "W3", date: "05/04", title: "市場情資與異議處理：運用 Perplexity 快速回應客戶提問", tool: "AI 網路情資搜集", toolIcon: "fa-solid fa-magnifying-glass-chart",
+                content: "掌握 Perplexity 的深度資訊探勘功能，快速查找具公信力的財經與醫療資訊。學習如何下達「比較型」指令，應對客戶常見問題。",
+                task: "針對一款主力「長照險」，利用 Perplexity 找出與市場競品的 3 個關鍵差異點，並草擬一份 150 字的「LINE 回覆腳本」。", tags: ["Perplexity", "情資蒐集", "異議處理"],
+                prompt: "請比較 A 公司與 B 公司的長照險條款，重點列出『理賠認定標準』與『豁免保費條件』的差異。請以繁體中文表格呈現，並務必附上資料來源網址。"
+            },
+            {
+                week: "W4", date: "05/11", title: "動態敘事：用 Gemini & Flow TV 生成情境式商品短影音", tool: "腳本生影片", toolIcon: "fa-solid fa-film",
+                content: "Flow TV (基於 VEO3 模型) 影片生成引擎的工作原理與運鏡指令。學習如何將生硬的產品 DM 轉化為有故事性、能引發共鳴的短劇腳本。",
+                task: "製作一支約20-25 秒的「情境短劇」影片，主題為「當意外來敲門時...」，用以視覺化呈現意外險的重要性。", tags: ["Gemini", "Flow TV", "短影音"],
+                prompt: "請撰寫一段 20 秒的情境短劇腳本：主角在辦公室突然收到高額意外醫療帳單，感到驚訝後，畫面切換到他慶幸有保險的安心笑容。請提供具體的畫面運鏡與旁白。"
+            },
+            {
+                week: "W5", date: "05/18", title: "聲入人心：用 Gemini & SUNO 創作個人化客戶關懷音樂", tool: "概念生音樂", toolIcon: "fa-solid fa-music",
+                content: "學習 AI 音樂生成的風格、節奏與情感指令，打造獨一無二的聽覺體驗。將客戶姓名、保單週年等個人化元素融入歌詞。",
+                task: "為一位長期支持的 VIP 客戶，創作一首 30 秒的「保單週年祝福曲」，並輸出 MP3 音檔。", tags: ["Gemini", "SUNO", "音樂生成"],
+                prompt: "創作一首溫暖的不插電流行歌曲。歌詞內容是慶祝VIP客戶『大衛』的保單滿一週年，感謝他的信任與支持。曲風輕快溫馨，使用木吉他伴奏，溫暖男聲演唱。"
+            },
+            {
+                week: "W6", date: "05/25", title: "流程自動化：用 Gemini Gems 打造你的 24 小時客戶服務助理", tool: "專屬指令集 (Gems)", toolIcon: "fa-solid fa-robot",
+                content: "總結前幾週的溝通腳本與文案風格，將其建構成可一鍵生成的回應範本。實作第一個 Gem：「客戶關懷文案助理」。",
+                task: "建立一個「理賠流程說明助理」Gem，讓它能依據你的指令，快速生成一份清晰、有同理心的理賠申請流程說明文案。", tags: ["Gemini Gems", "自動化"],
+                prompt: "你是一位具備高度同理心的理賠專員。當客戶詢問理賠時，請依序：1.先表達關心與安撫 2.列出需要準備的 3 項文件清單 3.提供聯絡方式。語氣要溫暖且專業。"
+            },
+            {
+                week: "W7", date: "06/01", title: "視覺精煉：用 Gemini & Canva 將複雜條款變圖表", tool: "AI 圖像後製", toolIcon: "fa-solid fa-object-group",
+                content: "Canva Magic Studio 核心功能解析，學習如何將 AI 生成圖轉為專業級的說明圖表。設計出易於理解的資訊圖。",
+                task: "製作一張「一張圖看懂醫療險」的社群貼文圖，將複雜概念用視覺化方式清晰呈現。", tags: ["Gemini", "Canva", "資訊圖表"],
+                prompt: "請幫我將『實支實付醫療險』的 3 個核心觀念萃取成適合做成 IG 資訊圖表的短文案，每個觀念不超過 20 字，並建議適合搭配的視覺圖示。"
+            },
+            {
+                week: "W8", date: "06/08", title: "知識煉金術：用 NotebookLM 將保單條款變白話文", tool: "知識庫建構", toolIcon: "fa-solid fa-book-bookmark",
+                content: "掌握 NotebookLM 核心流程：將艱澀的 PDF 保單條款上傳，建立個人專屬知識庫。學習對話式探勘。",
+                task: "將一份「重大傷病險」條款上傳，產出(1)白話文解說 (2)5個Q&A (3)一段 Podcast 音檔。", tags: ["NotebookLM", "知識庫"],
+                prompt: "根據上傳的『重大傷病險』PDF 條款，請用國中生也能聽懂的白話文，總結這份保單最核心的 3 個理賠條件，並舉一個日常生活的實際案例來說明。"
+            },
+            {
+                week: "W9", date: "06/15", title: "專案啟動：整合應用實作 (新客開發 vs. 舊客深化)", tool: "多模態工作流", toolIcon: "fa-solid fa-diagram-project",
+                content: "綜合任務啟動：學員可二選一，打造完整的客戶溝通數位資產包。選項A (新客開發)：數位開發包；選項B (舊客深化)：服務包。",
+                task: "應用 Perplexity + Gemini Suite + NotebookLM 打造專案雛形。", tags: ["Workflow", "專案實作"],
+                prompt: "請幫我規劃一套『小資族首張保單』的數位開發包大綱，包含：1 個 FB 貼文痛點標題、3 個痛點說明、以及 1 個引導一對一諮詢的強烈 CTA。"
+            },
+            {
+                week: "W10", date: "06/22", title: "專案衝刺與教練時間 (Project Sprint & Coaching)", tool: "實作指導", toolIcon: "fa-solid fa-chalkboard-user",
+                content: "分組或個人專案實作與深度開發時間。講師提供一對一或分組指導，解決製作中的問題。成果精鍊與優化。",
+                task: "完成專案主體內容，並準備最終匯報的展示流程。", tags: ["Coaching", "成果優化"],
+                prompt: "請檢視我這份『VIP客戶年度保單健檢』服務包的草稿文案，指出哪些地方過於生硬或充滿專業術語，並提供更溫暖、口語化且具備說服力的修改建議。"
+            },
+            {
+                week: "W11", date: "06/29", title: "最終匯報：我的 AI 客戶溝通工具箱", tool: "Capstone Project", toolIcon: "fa-solid fa-trophy",
+                content: "最終成果發表： 每位學員/小組展示其「數位資產包」成果。闡述創作流程、應用場景及預期業務效益。",
+                task: "講師總結與回饋，頒發結業證明。", tags: ["成果發表", "結業"],
+                prompt: "請幫我擬定一份 3 分鐘的 AI 專案成果發表大綱，結構必須包含：創作動機、AI 工具應用場景展示、以及預估能帶來的實際業務效益，語氣要充滿自信與創新感。"
+            }
+        ];
+
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = '';
+            courseData.forEach((item, index) => {
+                const isLeft = index % 2 === 0;
+                let ringColor = index < 4 ? "ring-brand-400" : (index < 8 ? "ring-tech-400" : "ring-orange-400");
+                let tagColors = index < 4 ? "bg-brand-50 text-brand-700 border-brand-200" : (index < 8 ? "bg-tech-50 text-tech-700 border-tech-200" : "bg-orange-50 text-orange-700 border-orange-200");
+                const tagsHtml = item.tags.map(tag => `<span class="px-2 py-1 text-xs font-medium rounded-md border ${tagColors}">${tag}</span>`).join('');
+                
+                const cardHtml = `
+                <div class="relative flex justify-between items-center w-full group">
+                    <div class="hidden md:block absolute left-1/2 transform -translate-x-1/2 w-4 h-4 rounded-full bg-white ring-4 ${ringColor} z-10 transition-transform group-hover:scale-125 duration-300"></div>
+                    <div class="w-full md:w-5/12 ${isLeft ? 'md:pr-8 md:text-right md:ml-0' : 'md:pl-8 md:text-left md:mr-0 md:ml-auto'} relative z-0 mb-8 md:mb-0">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 relative cursor-pointer" onclick="toggleAccordion('content-${index}', 'icon-${index}')">
+                            <div class="md:hidden absolute top-0 left-0 w-1 h-full rounded-l-2xl ${index < 4 ? 'bg-brand-400' : (index < 8 ? 'bg-tech-400' : 'bg-orange-400')}"></div>
+                            <div class="flex items-center gap-3 mb-3 ${isLeft ? 'md:justify-end' : 'md:justify-start'} ml-3 md:ml-0">
+                                <span class="text-sm font-bold text-slate-400 tracking-wider">${item.week} <span class="ml-1 text-slate-300">|</span> ${item.date}</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 text-slate-600 text-xs font-semibold"><i class="${item.toolIcon}"></i> ${item.tool}</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-3 ml-3 md:ml-0">${item.title}</h3>
+                            <div class="flex flex-wrap gap-2 mb-4 ${isLeft ? 'md:justify-end' : 'md:justify-start'} ml-3 md:ml-0">${tagsHtml}</div>
+                            <div class="flex ${isLeft ? 'md:justify-end' : 'md:justify-start'} items-center text-brand-600 text-sm font-medium mt-2 ml-3 md:ml-0">
+                                <span>查看任務細節與提示詞</span><i id="icon-${index}" class="fa-solid fa-chevron-down ml-2 transition-transform duration-300"></i>
+                            </div>
+                            <div id="content-${index}" class="accordion-content mt-4 ml-3 md:ml-0 text-left border-t border-slate-100 pt-4 cursor-auto" onclick="event.stopPropagation()">
+                                <div class="mb-4">
+                                    <h4 class="text-sm font-bold text-slate-900 mb-1"><i class="fa-solid fa-bullseye text-brand-500 mr-1"></i> 核心內容：</h4>
+                                    <p class="text-slate-600 text-sm leading-relaxed">${item.content}</p>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-4">
+                                    <h4 class="text-sm font-bold text-slate-800 mb-1"><i class="fa-solid fa-clipboard-check text-tech-600 mr-1"></i> 產出任務：</h4>
+                                    <p class="text-slate-700 text-sm leading-relaxed">${item.task}</p>
+                                </div>
+                                <div class="bg-slate-900 rounded-xl p-4 relative border border-slate-700 shadow-inner group/prompt">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="text-xs font-bold text-tech-400 tracking-wider flex items-center"><i class="fa-solid fa-terminal mr-2"></i> 示範提示詞 (Prompt)</h4>
+                                        <button onclick="window.copyPrompt(${index}, event)" class="text-slate-400 hover:text-white transition flex items-center text-xs bg-slate-800 hover:bg-slate-700 px-2 py-1.5 rounded-md border border-slate-600 hover:border-slate-500">
+                                            <i id="copy-icon-${index}" class="fa-regular fa-copy mr-1.5"></i><span id="copy-text-${index}">複製指令</span>
+                                        </button>
+                                    </div>
+                                    <p id="prompt-text-${index}" class="text-sm font-mono leading-relaxed text-slate-300 select-all">${item.prompt}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+                container.innerHTML += cardHtml;
+            });
+        }
+
+        window.copyPrompt = function(index, event) {
+            event.stopPropagation();
+            const promptText = courseData[index].prompt;
+            const textArea = document.createElement("textarea");
+            textArea.value = promptText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                const icon = document.getElementById(`copy-icon-${index}`);
+                const text = document.getElementById(`copy-text-${index}`);
+                icon.className = "fa-solid fa-check text-green-400 mr-1.5";
+                text.innerText = "已複製!"; text.classList.add("text-green-400");
+                setTimeout(() => {
+                    icon.className = "fa-regular fa-copy mr-1.5";
+                    text.innerText = "複製指令"; text.classList.remove("text-green-400");
+                }, 2000);
+            } catch (err) { alert('複製失敗，請手動選取複製。'); }
+            document.body.removeChild(textArea);
+        }
+
+        function toggleAccordion(contentId, iconId) {
+            const content = document.getElementById(contentId);
+            const icon = document.getElementById(iconId);
+            if (content.classList.contains('open')) {
+                content.classList.remove('open'); icon.style.transform = 'rotate(0deg)';
+            } else {
+                content.classList.add('open'); icon.style.transform = 'rotate(180deg)';
+            }
+        }
+        function toggleAllAccordions(expand) {
+            courseData.forEach((_, index) => {
+                const content = document.getElementById(`content-${index}`);
+                const icon = document.getElementById(`icon-${index}`);
+                if (expand) { content.classList.add('open'); icon.style.transform = 'rotate(180deg)'; } 
+                else { content.classList.remove('open'); icon.style.transform = 'rotate(0deg)'; }
+            });
+        }
+
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 20) nav.classList.add('shadow-md');
+            else nav.classList.remove('shadow-md');
+        });
+
+        document.addEventListener('DOMContentLoaded', renderTimeline);
+    </script>
+
+    <!-- ==================== Firebase 全端邏輯 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, getDocs, updateDoc, deleteDoc, increment } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+        // 1. TONY 老師專屬正式版 Firebase 金鑰
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEzqx6a2uYS6DZHV1C30rRITsWhFX7RkE",
+            authDomain: "e45-insurance-ai-workshop.firebaseapp.com",
+            projectId: "e45-insurance-ai-workshop",
+            storageBucket: "e45-insurance-ai-workshop.firebasestorage.app",
+            messagingSenderId: "569593517224",
+            appId: "1:569593517224:web:8d98c64c0485a6b38ede9d",
+            measurementId: "G-CP4WMM8PYQ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const MASTER_ADMIN = "mindnodeai@gmail.com";
+        let currentUserRole = "user"; // 快取當前權限
+
+        // 2. Auth State Observer
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // 如果尚未驗證信箱，強制登出並停留在登入頁
+                if (!user.emailVerified) {
+                    await signOut(auth);
+                    showAuthMessage("登入失敗：請先至您的信箱點擊驗證連結！", false);
+                    switchView('auth-view');
+                    return;
+                }
+
+                // 讀取 Firestore 權限資料
+                try {
+                    const docSnap = await getDoc(doc(db, "users", user.uid));
+                    if (docSnap.exists()) {
+                        currentUserRole = docSnap.data().role || 'user';
+                        document.getElementById('nav-user-name').innerText = `您好，${docSnap.data().name} (${currentUserRole.toUpperCase()})`;
+                        
+                        // 權限分流：Admin 顯示後台入口
+                        if (currentUserRole === 'admin') {
+                            document.getElementById('nav-btn-admin').classList.remove('hidden');
+                        } else {
+                            document.getElementById('nav-btn-admin').classList.add('hidden');
+                        }
+                    } else {
+                        document.getElementById('nav-user-name').innerText = `您好，${user.displayName || user.email}`;
+                    }
+                } catch(e) {
+                    console.error("無法取得使用者資料", e);
+                }
+
+                switchView('main-view');
+            } else {
+                // 未登入狀態
+                switchView('auth-view');
+                document.getElementById('nav-user-name').innerText = '';
+                document.getElementById('nav-btn-admin').classList.add('hidden');
+            }
+        });
+
+        // 3. 註冊邏輯
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnText = document.getElementById('reg-btn-text');
+            const loader = document.getElementById('reg-loader');
+            btnText.classList.add('hidden'); loader.classList.remove('hidden');
+
+            const name = document.getElementById('reg-name').value;
+            let branch = document.getElementById('reg-branch').value;
+            if (branch === '其他') branch = document.getElementById('reg-branch-other').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+
+            try {
+                // 決定權限 (RBAC: TONY老師信箱直升 admin)
+                const role = (email.toLowerCase() === MASTER_ADMIN) ? "admin" : "user";
+
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // 更新 Profile Name
+                await updateProfile(user, { displayName: name });
+
+                // 寫入 Firestore users 集合 (新增 loginCount: 0)
+                await setDoc(doc(db, "users", user.uid), {
+                    uid: user.uid, email: email, name: name, branch: branch, role: role,
+                    loginCount: 0,
+                    createdAt: new Date().toISOString()
+                });
+
+                // 發送驗證信 (Double Opt-in)
+                await sendEmailVerification(user);
+                
+                // 強制登出
+                await signOut(auth);
+                
+                // 切換回登入頁籤並顯示成功訊息
+                document.getElementById('tab-login').click();
+                showAuthMessage("註冊成功！系統已發送驗證信，<br><strong>請至信箱點擊連結後才能登入。</strong>", true);
+                document.getElementById('register-form').reset();
+
+            } catch (error) {
+                console.error("Firebase 註冊詳細錯誤:", error); // 在開發者工具留下紀錄
+                let errorMsg = `註冊失敗！請檢查系統設定。`;
+                
+                // 將具體的 Firebase 錯誤轉譯為中文提示
+                if(error.code === 'auth/email-already-in-use') errorMsg = "此信箱已經註冊過囉！";
+                else if(error.code === 'auth/weak-password') errorMsg = "密碼太弱，請至少輸入 6 個字元。";
+                else if(error.code === 'auth/operation-not-allowed') errorMsg = "系統錯誤：尚未在 Firebase 啟用「電子郵件/密碼」登入功能！";
+                else if(error.message && error.message.includes('Missing or insufficient permissions')) errorMsg = "系統錯誤：Firestore 資料庫尚未建立或存取權限不足！";
+                
+                // 在畫面上印出系統底層錯誤代碼，方便 TONY 老師診斷
+                showAuthMessage(`${errorMsg}<br><span class='text-xs text-red-300 mt-2 block'>除錯代碼: ${error.code || error.message}</span>`, false);
+            } finally {
+                btnText.classList.remove('hidden'); loader.classList.add('hidden');
+            }
+        });
+
+        // 4. 登入邏輯
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnText = document.getElementById('login-btn-text');
+            const loader = document.getElementById('login-loader');
+            btnText.classList.add('hidden'); loader.classList.remove('hidden');
+
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                
+                // 成功登入且信箱已驗證時，更新登入次數 (+1)
+                if (userCredential.user.emailVerified) {
+                    await updateDoc(doc(db, "users", userCredential.user.uid), {
+                        loginCount: increment(1),
+                        lastLoginAt: new Date().toISOString()
+                    });
+                }
+                // 成功登入後的行為會交由 onAuthStateChanged 處理 (包含 emailVerified 檢查)
+            } catch (error) {
+                let errorMsg = "登入失敗：帳號或密碼錯誤。";
+                if(error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                    errorMsg = "登入失敗：信箱或密碼輸入錯誤！";
+                }
+                showAuthMessage(errorMsg, false);
+            } finally {
+                btnText.classList.remove('hidden'); loader.classList.add('hidden');
+            }
+        });
+
+        // 5. 忘記密碼
+        document.getElementById('btn-forgot-pwd').addEventListener('click', async () => {
+            const email = document.getElementById('login-email').value;
+            if(!email) {
+                showAuthMessage("請先在欄位填寫您的電子信箱，再點擊忘記密碼。", false);
+                return;
+            }
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showAuthMessage("重設密碼信件已發送至您的信箱！", true);
+            } catch (error) {
+                showAuthMessage("發送失敗，請確認信箱格式正確或是否有註冊。", false);
+            }
+        });
+
+        // 6. 登出邏輯
+        document.getElementById('nav-btn-logout').addEventListener('click', async () => {
+            await signOut(auth);
+        });
+
+        // ==================== 管理後台邏輯 ====================
+        
+        // 進入後台
+        document.getElementById('nav-btn-admin').addEventListener('click', () => {
+            switchView('admin-view');
+            loadAdminData();
+        });
+
+        // 返回前台
+        document.getElementById('admin-btn-back').addEventListener('click', () => {
+            switchView('main-view');
+        });
+
+        // 載入表格資料
+        let usersDataForExport = []; // 暫存資料供匯出使用
+
+        async function loadAdminData() {
+            const tbody = document.getElementById('admin-table-body');
+            const countLabel = document.getElementById('admin-user-count');
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-slate-400"><div class="loader inline-block border-brand-500 border-t-transparent w-6 h-6 border-2"></div> 載入中...</td></tr>';
+            
+            try {
+                const querySnapshot = await getDocs(collection(db, "users"));
+                let html = '';
+                let count = 0;
+                usersDataForExport = [];
+
+                querySnapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    usersDataForExport.push(data);
+                    count++;
+                    
+                    const dateObj = new Date(data.createdAt);
+                    const dateStr = `${dateObj.getFullYear()}/${(dateObj.getMonth()+1).toString().padStart(2,'0')}/${dateObj.getDate().toString().padStart(2,'0')} ${dateObj.getHours().toString().padStart(2,'0')}:${dateObj.getMinutes().toString().padStart(2,'0')}`;
+                    
+                    const isMasterAdmin = (data.email.toLowerCase() === MASTER_ADMIN);
+                    const roleBadgeColor = data.role === 'admin' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-blue-100 text-blue-700 border-blue-200';
+                    const roleBadge = `<span class="px-2 py-1 text-xs font-bold rounded-md border ${roleBadgeColor}">${data.role.toUpperCase()}</span>`;
+                    const loginCountBadge = `<span class="inline-flex items-center justify-center bg-slate-100 text-slate-700 font-bold w-6 h-6 rounded-full text-xs">${data.loginCount || 0}</span>`;
+                    
+                    // 防呆：無法對 MASTER_ADMIN 進行操作
+                    let actionsHtml = '';
+                    if (isMasterAdmin) {
+                        actionsHtml = `<span class="text-xs text-slate-400 italic">系統創作者 (鎖定)</span>`;
+                    } else {
+                        const toggleRoleBtn = data.role === 'admin' 
+                            ? `<button onclick="window.updateUserRole('${data.uid}', 'user')" class="text-xs text-blue-600 hover:text-blue-800 bg-blue-50 px-2 py-1 rounded mr-2">降為 User</button>`
+                            : `<button onclick="window.updateUserRole('${data.uid}', 'admin')" class="text-xs text-red-600 hover:text-red-800 bg-red-50 px-2 py-1 rounded mr-2">升為 Admin</button>`;
+                        
+                        const deleteBtn = `<button onclick="window.deleteUserData('${data.uid}', '${data.name}')" class="text-xs text-slate-500 hover:text-red-600 bg-slate-100 hover:bg-red-50 px-2 py-1 rounded"><i class="fa-solid fa-trash-can"></i></button>`;
+                        actionsHtml = toggleRoleBtn + deleteBtn;
+                    }
+
+                    html += `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 font-medium text-slate-900">${data.name}</td>
+                            <td class="p-4 text-slate-600">${data.email}</td>
+                            <td class="p-4 text-slate-600">${data.branch}</td>
+                            <td class="p-4 text-center">${loginCountBadge}</td>
+                            <td class="p-4 text-slate-500 text-sm">${dateStr}</td>
+                            <td class="p-4">${roleBadge}</td>
+                            <td class="p-4 text-right">${actionsHtml}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+                countLabel.innerText = `共 ${count} 筆資料`;
+            } catch (e) {
+                console.error(e);
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">讀取權限不足或發生錯誤！</td></tr>`;
+            }
+        }
+
+        // 掛載到 window 以供 onclick 呼叫
+        window.updateUserRole = async (uid, newRole) => {
+            try {
+                await updateDoc(doc(db, "users", uid), { role: newRole });
+                loadAdminData(); // 重新整理
+            } catch (e) {
+                console.error("更新權限失敗:", e);
+                // 放棄被阻擋的 alert，改為動態文字提示
+                document.getElementById('admin-user-count').innerHTML = `<span class="text-red-500 font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> 更新失敗，權限不足</span>`;
+            }
+        };
+
+        // 自訂 Modal 刪除邏輯
+        let currentDeleteUid = null;
+
+        window.deleteUserData = (uid, name) => {
+            currentDeleteUid = uid;
+            document.getElementById('delete-modal-text').innerHTML = `確定要刪除會員 <strong>[${name}]</strong> 的資料嗎？<br><span class="text-xs text-red-500 mt-2 block">(注意：此操作僅刪除資料庫紀錄，Auth 帳號需至 Firebase 控制台手動刪除)</span>`;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        };
+
+        // Modal 取消按鈕
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+            document.getElementById('delete-modal').classList.add('hidden');
+            currentDeleteUid = null;
+        });
+
+        // Modal 確認刪除按鈕
+        document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+            if(!currentDeleteUid) return;
+            const btn = document.getElementById('btn-confirm-delete');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader inline-block border-white border-t-transparent w-4 h-4 border-2 mr-2"></div> 刪除中...';
+            btn.disabled = true;
+            
+            try {
+                await deleteDoc(doc(db, "users", currentDeleteUid));
+                document.getElementById('delete-modal').classList.add('hidden');
+                loadAdminData(); // 重新整理表格
+            } catch (e) {
+                console.error("刪除失敗:", e);
+                document.getElementById('delete-modal-text').innerHTML += `<br><span class="text-red-600 font-bold mt-2 block">刪除失敗，請確認您的權限。</span>`;
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                currentDeleteUid = null;
+            }
+        });
+
+        // 7. 匯出 CSV (帶有 BOM 標記，解決 Excel 繁中亂碼)
+        document.getElementById('admin-btn-export').addEventListener('click', () => {
+            if(usersDataForExport.length === 0) return;
+
+            let csvContent = "\uFEFF"; // 插入 BOM 標記
+            csvContent += "姓名,信箱,通訊處/單位,權限,登入次數,註冊時間\n"; // 標頭
+            
+            usersDataForExport.forEach(row => {
+                const dateObj = new Date(row.createdAt);
+                const dateStr = `${dateObj.getFullYear()}/${(dateObj.getMonth()+1).toString().padStart(2,'0')}/${dateObj.getDate().toString().padStart(2,'0')} ${dateObj.getHours().toString().padStart(2,'0')}:${dateObj.getMinutes().toString().padStart(2,'0')}`;
+                
+                // 處理可能含有逗號的字串 (用雙引號包覆)
+                const name = `"${row.name || ''}"`;
+                const email = `"${row.email || ''}"`;
+                const branch = `"${row.branch || ''}"`;
+                const role = `"${row.role || ''}"`;
+                const loginCount = `"${row.loginCount || 0}"`;
+                const created = `"${dateStr}"`;
+                
+                csvContent += `${name},${email},${branch},${role},${loginCount},${created}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `保險AI工作坊_會員名單_${new Date().getTime()}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+    </script>
+</body>
+</html>
